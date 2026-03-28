@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🀅 Mahjong Suggester</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .modal { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.92); display:flex; align-items:center; justify-content:center; z-index:9999; }
+        .modal-content { background:white; padding:40px 30px; border-radius:20px; text-align:center; max-width:340px; width:90%; box-shadow:0 10px 30px rgba(0,0,0,0.3); }
+        .modal-content h2 { margin:0 0 12px; font-size:1.6rem; color:#c00; }
+        #pw-input { width:100%; padding:16px; font-size:1.3rem; border:3px solid #ddd; border-radius:12px; margin-bottom:16px; text-align:center; }
+        #pw-submit { width:100%; background:#c00; color:white; border:none; padding:16px; font-size:1.3rem; font-weight:bold; border-radius:12px; cursor:pointer; }
+        .pw-error { margin-top:12px; min-height:24px; font-weight:bold; }
+    </style>
+</head>
+<body>
+
+    <!-- PASSWORD SCREEN -->
+    <div id="password-modal" class="modal">
+        <div class="modal-content">
+            <h2>🔐 Protected Mahjong Suggester</h2>
+            <p>Enter password to continue</p>
+            <input id="pw-input" type="password" placeholder="Password" autocomplete="off">
+            <button id="pw-submit">Unlock</button>
+            <div id="pw-error" class="pw-error"></div>
+            <small style="margin-top:20px;display:block;color:#777;">Authorized users only • Password can be changed by owner</small>
+        </div>
+    </div>
+
+    <!-- MAIN APP (hidden until unlocked) -->
+    <div id="main-app" class="container" style="display:none;">
+        <header>
+            <h1>🀅 Mahjong Suggester</h1>
+            <p>1-9 tiles • Waiting or Best Discard</p>
+        </header>
+
+        <div class="input-area">
+            <div class="input-group">
+                <label>Your Current Hand</label>
+                <input type="text" id="hand-input" placeholder="e.g. 1123469" autocomplete="off">
+                <small>1123469 or 9 counts with spaces</small>
+            </div>
+
+            <div class="input-group">
+                <label>Drawn Tile <span class="hint">(select if you drew)</span></label>
+                <div id="drawn-buttons" class="tile-selector"></div>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button id="suggest-btn" class="btn-primary">🔍 ANALYZE</button>
+            <button id="reset-btn" class="btn-secondary">Reset All</button>
+        </div>
+
+        <div id="hand-display" class="hand-display"></div>
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        // ==================== PASSWORD PROTECTION ====================
+        const _0xPASSWORD_HASH = "9d01137ce69ff69a6677b8c7ffdaceda9b8101585fb27531d7621018dc3ccf33";
+
+        async function _0xhash(pw) {
+            const enc = new TextEncoder();
+            const data = enc.encode(pw);
+            const hashBuf = await crypto.subtle.digest("SHA-256", data);
+            return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2,"0")).join("");
+        }
+
+        async function unlock() {
+            const input = document.getElementById("pw-input").value.trim();
+            if (!input) return;
+            const hashed = await _0xhash(input);
+            if (hashed === _0xPASSWORD_HASH) {
+                document.getElementById("password-modal").style.display = "none";
+                document.getElementById("main-app").style.display = "block";
+                _0xinitApp();
+            } else {
+                const err = document.getElementById("pw-error");
+                err.textContent = "❌ Wrong password";
+                setTimeout(() => err.textContent = "", 2500);
+            }
+        }
+
+        // ==================== OBFUSCATED MAHJONG LOGIC ====================
+        const _0xALLOWED = new Set([5,8,11,14]);
+
+        function _0xparse(s) {
+            s = s.trim();
+            if (!s) throw new Error("Enter hand");
+            const p = s.split(/\s+/);
+            if (p.length === 9 && p.every(x=>/^\d+$/.test(x))) {
+                const c = p.map(Number);
+                if (c.some(x=>x<0||x>4)) throw new Error("Counts 0-4 only");
+                return c;
+            }
+            if (/^\d+$/.test(s.replace(/\s+/g,''))) {
+                const c = new Array(9).fill(0);
+                for (let ch of s) {
+                    if (/\d/.test(ch)) {
+                        const d = parseInt(ch);
+                        if (d<1||d>9) throw new Error("Tiles 1-9");
+                        c[d-1]++;
+                        if (c[d-1]>4) throw new Error("Max 4 same");
+                    }
+                }
+                return c;
+            }
+            throw new Error("Invalid format");
+        }
+
+        function _0xremoveSets(c, k) {
+            if (k===0) return true;
+            let i=0; while(i<9&&c[i]===0) i++;
+            if (i===9) return k===0;
+            if (c[i]>=3) {
+                c[i]-=3;
+                if (_0xremoveSets(c,k-1)) {c[i]+=3; return true;}
+                c[i]+=3;
+            }
+            if (i<=6 && c[i]>0 && c[i+1]>0 && c[i+2]>0) {
+                c[i]--; c[i+1]--; c[i+2]--;
+                if (_0xremoveSets(c,k-1)) {c[i]++; c[i+1]++; c[i+2]++; return true;}
+                c[i]++; c[i+1]++; c[i+2]++;
+            }
+            return false;
+        }
+
+        function _0xcanWin(c) {
+            const tot = c.reduce((a,b)=>a+b,0);
+            if (tot<2 || (tot-2)%3 !==0) return false;
+            const kk = (tot-2)/3;
+            for (let i=0; i<9; i++) {
+                if (c[i]>=2) {
+                    c[i]-=2;
+                    if (_0xremoveSets(c,kk)) {c[i]+=2; return true;}
+                    c[i]+=2;
+                }
+            }
+            return false;
+        }
+
+        function _0xwinningTiles(c) {
+            const res = [];
+            for (let t=1; t<=9; t++) {
+                const idx = t-1;
+                if (c[idx]>=4) continue;
+                const tmp = [...c];
+                tmp[idx]++;
+                if (_0xcanWin(tmp)) res.push(t);
+            }
+            return res;
+        }
+
+        function _0xsuggest(before, drawn) {
+            let c = [...before];
+            const idx = drawn-1;
+            if (c[idx]>=4) throw new Error("Cannot draw 5th same tile");
+            c[idx]++;
+            const tot = c.reduce((a,b)=>a+b,0);
+            if (!_0xALLOWED.has(tot)) throw new Error("Total after draw must be 5/8/11/14");
+
+            if (_0xcanWin([...c])) return null;
+
+            const cand = [];
+            for (let t=1; t<=9; t++) {
+                const i = t-1;
+                if (c[i]===0) continue;
+                const tmp = [...c];
+                tmp[i]--;
+                const w = _0xwinningTiles(tmp);
+                cand.push({d:t, g:w.length, w:w.sort((a,b)=>a-b)});
+            }
+            if (!cand.length) return [];
+            const mx = Math.max(...cand.map(x=>x.g));
+            return cand.filter(x=>x.g===mx);
+        }
+
+        // ==================== UI RENDERING (lightly obfuscated) ====================
+        function _0xrenderTiles(c, hl=null) {
+            let h = '<div class="tiles-container">';
+            for (let i=0; i<9; i++) {
+                for (let j=0; j<c[i]; j++) {
+                    const cls = (hl && i+1===hl) ? 'tile drawn' : 'tile';
+                    h += `<span class="${cls}">${i+1}</span>`;
+                }
+            }
+            h += '</div>';
+            return h;
+        }
+
+        function _0xshowWaiting(c) {
+            const wins = _0xwinningTiles(c);
+            const tot = c.reduce((a,b)=>a+b,0);
+            document.getElementById('hand-display').innerHTML = `<h3>Current Hand (${tot} tiles)</h3>${_0xrenderTiles(c)}`;
+            let html = `<div class="waiting-box">🎯 <strong>Waiting Tiles</strong><br><span class="waiting-label">Draw any to win:</span><div class="waiting-tiles">`;
+            html += wins.length ? wins.map(t=>`<span class="big-tile">${t}</span>`).join('') : `<span class="no-wait">No waiting tiles yet</span>`;
+            html += `</div></div>`;
+            document.getElementById('result').innerHTML = html;
+        }
+
+        function _0xshowDiscard(best, after, drawn) {
+            document.getElementById('hand-display').innerHTML = `<h3>After Drawing (${after.reduce((a,b)=>a+b,0)} tiles)</h3>${_0xrenderTiles(after, drawn)}`;
+            const el = document.getElementById('result');
+            if (best === null) {
+                el.innerHTML = `<div class="win-box">🎉 <strong>ALREADY WINNING!</strong><br><span class="win-text">Declare victory now.</span></div>`;
+                return;
+            }
+            let html = `<div class="result-title">🗑️ Best Discard Suggestion</div><div class="table-container"><table class="suggestion-table"><thead><tr><th>Discard</th><th>Gates</th><th>Winning Tiles</th></tr></thead><tbody>`;
+            best.sort((a,b)=>a.d-b.d);
+            for (const item of best) {
+                const cls = item.g >= 3 ? 'high' : item.g >=1 ? 'medium' : 'zero';
+                const winStr = item.w.length ? item.w.map(t=>`<span class="small-tile">${t}</span>`).join(' ') : '—';
+                html += `<tr class="${cls}"><td><span class="big-discard">${item.d}</span></td><td><strong>${item.g}</strong></td><td>${winStr}</td></tr>`;
+            }
+            html += `</tbody></table></div>`;
+            el.innerHTML = html;
+        }
+
+        function _0xshowError(msg) {
+            document.getElementById('result').innerHTML = `<div class="error-box">⚠️ ${msg}</div>`;
+            document.getElementById('hand-display').innerHTML = '';
+        }
+
+        let _0xselectedDrawn = null;
+
+        function _0xcreateDrawnBtns() {
+            const cont = document.getElementById('drawn-buttons');
+            cont.innerHTML = '';
+            for (let t=1; t<=9; t++) {
+                const btn = document.createElement('button');
+                btn.className = 'tile';
+                btn.textContent = t;
+                btn.onclick = () => {
+                    document.querySelectorAll('#drawn-buttons .tile').forEach(b=>b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    _0xselectedDrawn = t;
+                };
+                cont.appendChild(btn);
+            }
+        }
+
+        function _0xresetDrawn() {
+            _0xselectedDrawn = null;
+            document.querySelectorAll('#drawn-buttons .tile').forEach(b=>b.classList.remove('selected'));
+        }
+
+        function _0xresetAll() {
+            document.getElementById('hand-input').value = '';
+            _0xresetDrawn();
+            document.getElementById('hand-display').innerHTML = '';
+            document.getElementById('result').innerHTML = '';
+        }
+
+        function _0xanalyze() {
+            const str = document.getElementById('hand-input').value.trim();
+            if (!str) return _0xshowError("Enter your hand first");
+
+            let counts;
+            try { counts = _0xparse(str); } catch(e) { return _0xshowError(e.message); }
+
+            const total = counts.reduce((a,b)=>a+b,0);
+            const hasDrawn = _0xselectedDrawn !== null;
+
+            if ([4,7,10,13].includes(total) && hasDrawn) {
+                try {
+                    const res = _0xsuggest(counts, _0xselectedDrawn);
+                    const after = [...counts];
+                    after[_0xselectedDrawn-1]++;
+                    _0xshowDiscard(res, after, _0xselectedDrawn);
+                } catch(e) { _0xshowError(e.message); }
+                return;
+            }
+
+            if ([4,7,10,13].includes(total)) {
+                _0xshowWaiting(counts);
+                return;
+            }
+
+            if ([5,8,11,14].includes(total)) {
+                if (!hasDrawn) return _0xshowError("Select drawn tile");
+                try {
+                    const res = _0xsuggest(counts, _0xselectedDrawn);
+                    const after = [...counts];
+                    _0xshowDiscard(res, after, _0xselectedDrawn);
+                } catch(e) { _0xshowError(e.message); }
+                return;
+            }
+
+            _0xshowError(`Hand has ${total} tiles.<br>Use 4/7/10/13 before draw or 5/8/11/14 after.`);
+        }
+
+        function _0xinitApp() {
+            _0xcreateDrawnBtns();
+            const handIn = document.getElementById('hand-input');
+            handIn.addEventListener('input', _0xresetDrawn);
+            document.getElementById('suggest-btn').addEventListener('click', _0xanalyze);
+            document.getElementById('reset-btn').addEventListener('click', _0xresetAll);
+            handIn.addEventListener('keypress', e => { if (e.key === 'Enter') _0xanalyze(); });
+        }
+
+        // Start
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('pw-input').addEventListener('keypress', e => { if (e.key==='Enter') unlock(); });
+            document.getElementById('pw-submit').addEventListener('click', unlock);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,350 @@
+:root {
+    --primary: #c00;
+    --accent: #ffcc00;
+    --win: #0a0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(135deg, #f8f1e3, #e8d9c3);
+    margin: 0;
+    padding: 12px;
+    min-height: 100vh;
+    color: #222;
+    font-size: 18px;
+    line-height: 1.5;
+}
+
+.container {
+    max-width: 100%;
+    margin: 0 auto;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    overflow: hidden;
+}
+
+header {
+    background: var(--primary);
+    color: white;
+    padding: 20px 16px;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 1.8rem;
+}
+
+header p {
+    margin: 6px 0 0;
+    opacity: 0.95;
+    font-size: 1.05rem;
+}
+
+.input-area {
+    padding: 20px 16px;
+    display: grid;
+    gap: 20px;
+}
+
+.input-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #333;
+}
+
+#hand-input {
+    width: 100%;
+    padding: 16px;
+    font-size: 1.3rem;
+    border: 3px solid #ddd;
+    border-radius: 12px;
+    font-family: monospace;
+}
+
+#hand-input:focus {
+    border-color: var(--primary);
+    outline: none;
+}
+
+small, .hint {
+    font-size: 0.95rem;
+    color: #666;
+}
+
+.tile-selector {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.tile {
+    width: 54px;
+    height: 72px;
+    background: linear-gradient(#fffdf0, #f8f0d8);
+    border: 4px solid #333;
+    border-radius: 10px;
+    font-size: 2.2rem;
+    font-weight: bold;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    cursor: pointer;
+}
+
+.tile.selected, .tile.drawn {
+    border-color: var(--accent);
+    background: #fff9c4;
+    transform: scale(1.08);
+}
+
+.actions {
+    padding: 0 16px 20px;
+    display: flex;
+    gap: 12px;
+}
+
+.btn-primary {
+    flex: 1;
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 18px;
+    font-size: 1.35rem;
+    font-weight: bold;
+    border-radius: 14px;
+    cursor: pointer;
+}
+
+.btn-secondary {
+    background: #ddd;
+    color: #333;
+    border: none;
+    padding: 18px 24px;
+    font-size: 1.2rem;
+    border-radius: 14px;
+    cursor: pointer;
+}
+
+.hand-display {
+    padding: 16px;
+    background: #f9f4e8;
+    border-top: 1px solid #eee;
+}
+
+.hand-display h3 {
+    margin: 0 0 10px;
+    font-size: 1.25rem;
+}
+
+.tiles-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+}
+
+.tile { /* reuse for hand display */
+    width: 48px;
+    height: 64px;
+    font-size: 1.9rem;
+}
+
+.result {
+    padding: 16px;
+}
+
+.result-title {
+    font-size: 1.4rem;
+    color: var(--primary);
+    margin: 0 0 12px;
+    text-align: center;
+}
+
+.table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.suggestion-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1.1rem;
+    background: white;
+}
+
+.suggestion-table th,
+.suggestion-table td {
+    padding: 14px 10px;
+    text-align: center;
+    border-bottom: 2px solid #eee;
+}
+
+.suggestion-table th {
+    background: #f0e8d8;
+    font-weight: 700;
+    color: #444;
+}
+
+.suggestion-table td:first-child {
+    font-weight: bold;
+}
+
+.big-discard {
+    font-size: 2.4rem;
+    color: var(--primary);
+}
+
+.small-tile {
+    display: inline-block;
+    width: 34px;
+    height: 46px;
+    background: #fffdf0;
+    border: 2px solid #333;
+    border-radius: 6px;
+    font-size: 1.4rem;
+    line-height: 42px;
+    margin: 2px;
+}
+
+.high { background: #e6f7e6; }
+.medium { background: #fff9e6; }
+.zero { background: #ffe6e6; color: #c00; }
+
+.waiting-box {
+    background: #e6f7ff;
+    border: 4px solid #0066cc;
+    border-radius: 16px;
+    padding: 24px 16px;
+    text-align: center;
+    font-size: 1.2rem;
+}
+
+.waiting-label {
+    display: block;
+    margin: 12px 0 8px;
+    color: #0066cc;
+}
+
+.waiting-tiles {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.big-tile {
+    width: 62px;
+    height: 82px;
+    background: #fffdf0;
+    border: 5px solid #0066cc;
+    border-radius: 12px;
+    font-size: 2.6rem;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.win-box {
+    background: #e6ffe6;
+    border: 4px solid var(--win);
+    border-radius: 16px;
+    padding: 32px 16px;
+    text-align: center;
+    font-size: 1.3rem;
+}
+
+.win-text {
+    font-size: 1.15rem;
+    color: var(--win);
+}
+
+.error-box {
+    background: #ffe6e6;
+    border: 3px solid #c00;
+    border-radius: 12px;
+    padding: 20px;
+    color: #c00;
+    font-size: 1.15rem;
+    text-align: center;
+}
+
+.no-wait {
+    font-style: italic;
+    color: #777;
+}
+
+/* Extra mobile safety */
+@media (max-width: 480px) {
+    body { font-size: 17px; }
+    .tile { width: 50px; height: 68px; font-size: 2rem; }
+}
+
+/* ====================== PASSWORD MODAL ====================== */
+.modal {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+.modal-content {
+    background: white;
+    padding: 40px 30px;
+    border-radius: 20px;
+    text-align: center;
+    max-width: 340px;
+    width: 90%;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.modal-content h2 {
+    margin: 0 0 12px;
+    font-size: 1.6rem;
+    color: #c00;
+}
+
+.modal-content p {
+    margin: 0 0 20px;
+    font-size: 1.1rem;
+    color: #555;
+}
+
+#pw-input {
+    width: 100%;
+    padding: 16px;
+    font-size: 1.3rem;
+    border: 3px solid #ddd;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    text-align: center;
+}
+
+#pw-submit {
+    width: 100%;
+    background: #c00;
+    color: white;
+    border: none;
+    padding: 16px;
+    font-size: 1.3rem;
+    font-weight: bold;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.pw-error {
+    margin-top: 12px;
+    min-height: 24px;
+    font-weight: bold;
+}
